@@ -167,3 +167,29 @@ def test_avatars_served_and_listed(monkeypatch):
     assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
     assert c.get("/hq/img/..%2Fhq.jpg").status_code == 404
     assert c.get("/hq/img/nope.jpg").status_code == 404
+
+
+def test_posts_feed_from_monday(monkeypatch):
+    import tools_posts
+    c, _ = _client(monkeypatch)
+    hq._POSTS.update(t=0.0, data=None)
+    monkeypatch.setattr(tools_posts, "_board", lambda name="": {"id": "1", "groups": [{"id": "g", "title": tools_posts.GROUP}]})
+    monkeypatch.setattr(tools_posts, "_existing_posts", lambda b, g: {
+        "ריל התקנה": {"id": "a", "subs": {"קבוצה 1", "קבוצה 2"}, "cols": {
+            "🔗 post link": "https://www.facebook.com/reel/1", "👁️ views": "1,200", "💬 interactions": "40", "📅 shared at": "2026-11-27"}},
+        "טיפ שבועי": {"id": "b", "subs": set(), "cols": {"👥 shared to": "Instagram", "👁️ views": "300", "⬇️ downloads": "2"}}})
+    assert c.get("/hq/api/posts").status_code == 401
+    c.cookies.set(hq.COOKIE, hq.make_token("session", 60))
+    d = c.get("/hq/api/posts").json()
+    assert d["ok"] and d["views"] == 1500 and d["nets"] == {"fb": 1200, "ig": 300} and d["downloads"] == 2
+    top = d["posts"][0]
+    assert top["title"] == "ריל התקנה" and top["shares"] == 2 and top["link"].startswith("https://") and top["day"] == "2026-11-27"
+    assert "v-posts" in c.get("/hq").text
+
+
+def test_posts_feed_survives_monday_error(monkeypatch):
+    import tools_posts
+    hq._POSTS.update(t=0.0, data=None)
+    monkeypatch.setattr(tools_posts, "_board", lambda name="": (_ for _ in ()).throw(RuntimeError("down")))
+    d = hq.posts_feed()
+    assert d["ok"] is False and d["posts"] == []

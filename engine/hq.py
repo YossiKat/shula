@@ -413,6 +413,65 @@ def add_task(title: str, day: str, at: str) -> dict:
 
 # ---------- נתיבים ----------
 
+# מעקב פוסטים (יוסי, 30.11.2026: "שהמעקב אחרי פוסטים יהיה בסגנון הזה" — זכוכית הולוגרפית, כל רשת שולחת
+# קו אור למונה אחד, והפוסטים יוצאים ככרטיסים). הנתונים: קבוצת "פוסטים ושיתופים" ב-monday של AnyCan, נמשכים כשפותחים.
+_POSTS: dict = {"t": 0.0, "data": None}
+NETS = [("fb", ("facebook", "fb.", "פייסבוק")), ("ig", ("instagram", "אינסטגרם")), ("tt", ("tiktok", "טיקטוק")),
+        ("li", ("linkedin", "לינקדאין")), ("yt", ("youtube", "youtu.be", "יוטיוב"))]
+
+
+def _net(*texts: str) -> str:
+    t = " ".join(texts).lower()
+    return next((k for k, keys in NETS if any(x in t for x in keys)), "other")
+
+
+def _int(v) -> int:
+    try:
+        return int(float(str(v or "").replace(",", "").strip() or 0))
+    except ValueError:
+        return 0
+
+
+def posts_feed() -> dict:
+    if _POSTS["data"] is not None and time.time() - _POSTS["t"] < 600:
+        return _POSTS["data"]
+    try:
+        import tools_posts
+        board = tools_posts._board()
+        gid = next((g["id"] for g in board["groups"] if g["title"].strip() == tools_posts.GROUP), None)
+        if not gid:
+            return {"ok": False, "msg": "לא מצאתי את קבוצת הפוסטים ב-monday של AnyCan", "posts": []}
+        posts = []
+        for name, it in tools_posts._existing_posts(board["id"], gid).items():
+            c = it["cols"]
+            link, to = c.get("🔗 post link", ""), c.get("👥 shared to", "")
+            posts.append({"title": name, "net": _net(link, to, name), "views": _int(c.get("👁️ views")),
+                          "reach": _int(c.get("📊 reach")), "inter": _int(c.get("💬 interactions")),
+                          "downloads": _int(c.get("⬇️ downloads")), "day": (c.get("📅 shared at") or "")[:10],
+                          "growth": c.get("📈 growth", ""), "link": link if link.startswith("https://") else "",
+                          "shares": len(it.get("subs") or ())})
+        posts.sort(key=lambda p: (p["views"], p["inter"]), reverse=True)
+        nets: dict = {}
+        for p in posts:
+            nets[p["net"]] = nets.get(p["net"], 0) + p["views"]
+        out = {"ok": True, "posts": posts, "nets": nets, "views": sum(nets.values()),
+               "inter": sum(p["inter"] for p in posts), "downloads": sum(p["downloads"] for p in posts),
+               "updated": datetime.now(tools_calendar.TZ).strftime("%H:%M")}
+        _POSTS["data"], _POSTS["t"] = out, time.time()
+        return out
+    except Exception as e:  # noqa: BLE001 — המטה לא נופל בגלל monday
+        return {"ok": False, "msg": f"לא הצלחתי לקרוא את הפוסטים מ-monday ({type(e).__name__})", "posts": []}
+
+
+@router.get("/hq/api/posts")
+def api_posts(request: Request, fresh: int = 0):
+    if not _authed(request):
+        return JSONResponse({"ok": False}, status_code=401)
+    if fresh:
+        _POSTS["t"] = 0.0
+    return JSONResponse(posts_feed(), headers={"Cache-Control": "no-store"})
+
+
 @router.get("/hq/login")
 def login(t: str = ""):
     if not check_token(t, "link"):
@@ -650,6 +709,36 @@ body.apple .chips button[aria-current=page]{color:#fff}
 .table svg{width:100%;height:100%;display:block}
 .who{display:flex;flex-wrap:wrap;gap:6px}.who label{display:flex;align-items:center;gap:4px;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer}
 .who input{width:auto}
+/* מעקב פוסטים — זכוכית הולוגרפית (הסגנון שיוסי בחר 30.11.2026) */
+#v-posts{--gl:rgba(40,110,220,.13);--ge:rgba(120,190,255,.45);--gd:#8fb0dd;border-radius:22px;padding:18px 14px 22px;background:radial-gradient(900px 520px at 50% 18%,#0b2a66 0%,#04102a 50%,#020816 85%);color:#eaf4ff}
+#v-posts .pg{background:var(--gl);border:1px solid var(--ge);border-radius:16px;backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(58,160,255,.18),inset 0 0 18px rgba(120,190,255,.08)}
+#v-posts h2.pt{margin:0;text-align:center;font-size:clamp(24px,3vw,34px);color:#eaf4ff;letter-spacing:0}#v-posts .ps{text-align:center;color:var(--gd);margin:2px 0 6px;font-size:14px}
+#v-posts .stage{position:relative;height:300px}#v-posts .stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#v-posts .src{position:absolute;top:0;transform:translateX(50%);display:flex;align-items:center;gap:8px;padding:7px 11px;white-space:nowrap}
+#v-posts .lg{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px}
+#v-posts .src b{display:block;font-size:19px;line-height:1;direction:ltr;text-align:end}#v-posts .src small{color:var(--gd);font-size:12px}
+#v-posts .hub{position:absolute;left:50%;top:190px;transform:translateX(-50%);text-align:center;padding:10px 24px}
+#v-posts .hub small{color:var(--gd);display:block;font-size:12px}#v-posts .hub b{display:block;font-size:clamp(34px,4vw,48px);line-height:1;text-shadow:0 0 18px #3aa0ff;font-weight:700}
+#v-posts .pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px}
+#v-posts .pk div{padding:10px 12px;border-radius:12px;background:rgba(10,40,95,.55);border:1px solid rgba(120,190,255,.25)}
+#v-posts .pk small{color:var(--gd);font-size:13px}#v-posts .pk b{display:block;font-size:24px;direction:ltr;text-align:end}
+#v-posts .floor{position:relative;height:400px;perspective:900px;margin-top:10px;overflow:hidden}
+#v-posts .plane{position:absolute;inset:-40px 0 0;transform:rotateX(52deg);transform-origin:50% 100%;background:repeating-linear-gradient(90deg,rgba(58,160,255,.10) 0 1px,transparent 1px 70px),repeating-linear-gradient(0deg,rgba(58,160,255,.10) 0 1px,transparent 1px 70px)}
+#v-posts .beam{position:absolute;left:50%;top:0;width:6px;height:100%;transform:translateX(-50%);background:linear-gradient(#bfe2ff,rgba(58,160,255,0));filter:blur(3px)}
+#v-posts .pc{position:absolute;width:210px;padding:10px 12px;transform:translateX(50%);color:#eaf4ff;text-decoration:none;display:block}
+#v-posts .pc .hd{display:flex;gap:8px;align-items:center}#v-posts .pc .th{width:40px;height:40px;border-radius:10px;flex:none}
+#v-posts .pc b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}#v-posts .net{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;margin-inline-start:auto;flex:none}
+#v-posts .pc .st{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--gd)}#v-posts .pc .st b{color:#eaf4ff;font-size:13px}
+#v-posts .pill{display:inline-block;margin-top:8px;font-size:12px;padding:2px 10px;border-radius:999px;background:#1f6bff;color:#fff}#v-posts .pill.hot{background:linear-gradient(90deg,#ff4d6a,#ff9a2e)}
+#v-posts .plist{margin-top:14px;padding:12px 14px}#v-posts .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#v-posts .flt{display:flex;gap:6px;flex-wrap:wrap}#v-posts .flt button{color:#eaf4ff;background:rgba(10,40,95,.6);border:1px solid rgba(120,190,255,.3);font-weight:500}
+#v-posts .flt button[aria-pressed=true]{background:#1f6bff;border-color:#7fb8ff}
+#v-posts table{width:100%;border-collapse:collapse;font-size:14px}#v-posts th{color:var(--gd);font-weight:500;text-align:start;padding:6px 4px;border-bottom:1px solid rgba(120,190,255,.3)}
+#v-posts td{padding:7px 4px;border-bottom:1px solid rgba(120,190,255,.12)}#v-posts td.n{text-align:end;direction:ltr;white-space:nowrap}#v-posts td a{color:#9fd0ff}
+#v-posts .pmsg{text-align:center;color:var(--gd);padding:10px}
+@media (max-width:700px){#v-posts .pk{grid-template-columns:repeat(2,minmax(0,1fr))}#v-posts .src small{display:none}#v-posts .src{padding:5px 7px}#v-posts .src b{font-size:15px}#v-posts .pc{width:160px}#v-posts .stage{height:280px}#v-posts .hub{top:175px}
+ #v-posts thead{display:none}#v-posts tr{display:grid;padding:6px 0;border-bottom:1px solid rgba(120,190,255,.15)}#v-posts td{border:0;padding:2px 0;text-align:start!important}}
+@media (prefers-reduced-motion:reduce){#v-posts .dotm{display:none}}
 </style></head><body>"""
 
 LOGIN_BODY = r"""<div class="card login"><p class="brand">● המטה של שולה</p><h1>שלום, יוסי</h1>
@@ -718,6 +807,15 @@ APP_BODY = r"""<div class="w">
    <h2 style="margin-top:16px">🗓️ ישיבות קרובות</h2><ul class="line" id="meetings"></ul></section>
  </div>
 </div>
+<div id="v-posts" class="view" hidden>
+ <div><h2 class="pt">📈 מעקב פוסטים</h2><p class="ps">המחלקה של ג׳סיקה · כל הצפיות מכל הרשתות זורמות למונה אחד · <span id="p-upd"></span> <button type="button" id="p-ref" class="look" style="color:#9fd0ff">🔄</button></p></div>
+ <div class="stage" id="p-stage"><svg id="p-flow" aria-hidden="true"></svg><div class="hub pg"><small>צפיות בכל הפוסטים</small><b id="p-tot">–</b><small>מ-monday של AnyCan</small></div></div>
+ <div class="pg pk" id="p-kpis"></div>
+ <div class="floor" id="p-floor"><div class="plane"></div><div class="beam"></div></div>
+ <section class="pg plist"><div class="lh"><b>כל הפוסטים</b><div class="flt" id="p-flt"></div></div>
+  <table><thead><tr><th>פוסט</th><th>רשת</th><th>תאריך</th><th style="text-align:end">צפיות</th><th style="text-align:end">תגובות ולייקים</th><th style="text-align:end">שיתופים</th><th>צמיחה</th></tr></thead><tbody id="p-rows"></tbody></table>
+  <p class="pmsg" id="p-msg"></p></section>
+</div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
@@ -766,11 +864,11 @@ const LOOKS=['war','apple'];function setLook(l){document.body.classList.toggle('
 let look=new URLSearchParams(location.search).get('look');if(!LOOKS.includes(look)){try{look=localStorage.getItem('hq-look')}catch(e){}}setLook(LOOKS.includes(look)?look:'war');
 $('#look').onclick=()=>setLook(document.body.classList.contains('apple')?'war':'apple');
 const ROLES={cfo:'כספים ותזרים',finance:'CFO – תקציב וביטוחים',home:'הוצאות הבית',cmo:'שיווק ופוסטים',cto:'טכנולוגיה ואוטומציות',admin:'משימות והזמנות',personal:'כושר ואישי',legal:'משפטית, הסכמים ומנויים',qa:'בקרת איכות – כל מייל יוצא',driver:'נהג ועוזר לקטנות שנדחות'};
-const PAGES=[{k:'main',l:'🏛️ המטה'},{k:'cfo',l:'💰 יונתן'},{k:'finance',l:'📊 רות'},{k:'home',l:'🏠 ננסי'},{k:'cmo',l:'📣 ג׳סיקה'},{k:'cto',l:'🧠 אמילי'},{k:'admin',l:'🗂️ סוזן'},{k:'personal',l:'❤️ ג׳ניפר'},{k:'legal',l:'⚖️ אוליביה'},{k:'qa',l:'🔍 קלייר'},{k:'driver',l:'🚗 מייקל'},{k:'room',l:'🪑 חדר ישיבות'}];
+const PAGES=[{k:'main',l:'🏛️ המטה'},{k:'cfo',l:'💰 יונתן'},{k:'finance',l:'📊 רות'},{k:'home',l:'🏠 ננסי'},{k:'cmo',l:'📣 ג׳סיקה'},{k:'posts',l:'📈 פוסטים'},{k:'cto',l:'🧠 אמילי'},{k:'admin',l:'🗂️ סוזן'},{k:'personal',l:'❤️ ג׳ניפר'},{k:'legal',l:'⚖️ אוליביה'},{k:'qa',l:'🔍 קלייר'},{k:'driver',l:'🚗 מייקל'},{k:'room',l:'🪑 חדר ישיבות'}];
 let page='main',S=null;
 function chips(){const c=$('#chips');c.replaceChildren();for(const p of PAGES){const b=document.createElement('button');b.type='button';b.textContent=p.l;if(p.k===page)b.setAttribute('aria-current','page');b.onclick=()=>go(p.k);c.append(b);}
  const cur=c.querySelector('[aria-current]');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});}
-function go(k){page=k;try{history.replaceState(null,'','#'+k)}catch(e){}$('#v-main').hidden=k!=='main';$('#v-room').hidden=k!=='room';$('#v-dept').hidden=(k==='main'||k==='room');chips();render();window.scrollTo({top:0,behavior:'smooth'});}
+function go(k){page=k;try{history.replaceState(null,'','#'+k)}catch(e){}$('#v-main').hidden=k!=='main';$('#v-room').hidden=k!=='room';$('#v-posts').hidden=k!=='posts';$('#v-dept').hidden=(k==='main'||k==='room'||k==='posts');chips();render();window.scrollTo({top:0,behavior:'smooth'});}
 function step(d){const i=PAGES.findIndex(p=>p.k===page);go(PAGES[(i+d+PAGES.length)%PAGES.length].k);}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 let tx=null;document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
@@ -797,7 +895,33 @@ function roomView(){if(!S)return;const ns='http://www.w3.org/2000/svg';const svg
  const ag=$('#agenda');ag.replaceChildren();const items=(S.late||[]).slice(-8).reverse();if(!items.length){const e=document.createElement('li');e.className='empty';e.textContent='אין נושאים פתוחים 👏';ag.append(e);}else items.forEach(i=>ag.append(li(i,true)));
  const mt=$('#meetings');mt.replaceChildren();const ms=[...(S.today||[]),...(S.week||[])].filter(i=>i.title.startsWith('🏛️'));if(!ms.length){const e=document.createElement('li');e.className='empty';e.textContent='אין ישיבות קבועות עדיין';mt.append(e);}else ms.forEach(i=>mt.append(li(i,true)));
  const who=$('#who');if(!who.children.length)for(const d of ds){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.name='depts';c.value=d.key;c.checked=true;l.append(c,document.createTextNode(d.emoji+' '+d.name));who.append(l);}}
-function render(){if(page==='room')roomView();else if(page!=='main')deptView(page);}
+function render(){if(page==='room')roomView();else if(page==='posts')postsView();else if(page!=='main')deptView(page);}
+const PN={fb:['פייסבוק','#1877f2','f'],ig:['אינסטגרם','#e1306c','IG'],tt:['טיקטוק','#222','TT'],li:['לינקדאין','#0a66c2','in'],yt:['יוטיוב','#ff0000','▶'],other:['אחר','#5b6b84','•']};
+const P={d:null,f:'all',busy:false};const fmt=n=>(n||0).toLocaleString('en-US');
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+async function postsView(fresh){if(P.busy)return;if(P.d&&!fresh){drawPosts();return;}P.busy=true;$('#p-msg').textContent='טוען את הפוסטים מ-monday…';
+ try{const r=await fetch('/hq/api/posts'+(fresh?'?fresh=1':''),{credentials:'same-origin'});if(r.status==401){location.reload();return;}P.d=await r.json();}catch(e){P.d={ok:false,msg:'לא הצלחתי לטעון. נסה שוב.',posts:[]};}
+ P.busy=false;drawPosts();}
+function drawPosts(){const d=P.d;if(!d)return;$('#p-msg').textContent=d.ok?(d.posts.length?'':'אין עדיין פוסטים בקבוצה ב-monday'):(d.msg||'לא הצליח');$('#p-upd').textContent=d.updated?'עודכן '+d.updated:'';
+ const st=$('#p-stage');st.querySelectorAll('.src').forEach(x=>x.remove());const nets=Object.entries(d.nets||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const srcs=nets.map(([k,v])=>{const [n,c,l]=PN[k]||PN.other;const e=el('div','src pg');const lg=el('div','lg',l);lg.style.background=c;const t=el('div');t.append(el('b','',fmt(v)),el('small','',n));e.append(lg,t);st.append(e);return e;});
+ const W=st.clientWidth||600,hx=W/2,hy=190;let s='<defs><linearGradient id="pgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4ff"/><stop offset="1" stop-color="#3aa0ff" stop-opacity=".2"/></linearGradient><filter id="pbl"><feGaussianBlur stdDeviation="3"/></filter></defs>';
+ srcs.forEach((e,i)=>{const x=srcs.length<2?hx:W*(0.1+0.8*i/(srcs.length-1));e.style.right=(W-x)+'px';const p=`M${x.toFixed(0)} 52 C${x.toFixed(0)} 130,${hx} 110,${hx} ${hy}`;
+  s+=`<path d="${p}" stroke="url(#pgr)" stroke-width="7" fill="none" filter="url(#pbl)" opacity=".7"/><path d="${p}" stroke="#cfe8ff" stroke-width="1.4" fill="none"/><circle class="dotm" r="3" fill="#fff"><animateMotion dur="${(1.6+i*.3).toFixed(1)}s" repeatCount="indefinite" path="${p}"/></circle>`;});
+ $('#p-flow').setAttribute('viewBox',`0 0 ${W} 300`);$('#p-flow').innerHTML=s;$('#p-tot').textContent=fmt(d.views);
+ const k=$('#p-kpis');k.replaceChildren();for(const [l,v] of [['צפיות',fmt(d.views)],['תגובות ולייקים',fmt(d.inter)],['פוסטים',fmt((d.posts||[]).length)],['הורדות מפוסטים',fmt(d.downloads)]]){const x=el('div');x.append(el('small','',l),el('b','',v));k.append(x);}
+ const fl=$('#p-floor');fl.querySelectorAll('.pc').forEach(x=>x.remove());const FW=fl.clientWidth||600,FH=fl.clientHeight||400;
+ const slots=[[50,72,1.1],[22,52,.95],[78,52,.95],[36,28,.8],[64,28,.8],[50,6,.68]];
+ (d.posts||[]).slice(0,6).forEach((p,i)=>{const [n,c,l]=PN[p.net]||PN.other;const e=el(p.link?'a':'div','pc pg');if(p.link){e.href=p.link;e.target='_blank';e.rel='noopener';}
+  const hd=el('div','hd');const th=el('div','th');th.style.background=`linear-gradient(135deg,${c},#3aa0ff)`;const nt=el('span','net',l);nt.style.background=c;hd.append(th,el('b','',p.title),nt);
+  const sr=el('div','st');const a=el('span','','צפיות ');a.append(el('b','',fmt(p.views)));const b=el('span','','תגובות ');b.append(el('b','',fmt(p.inter)));sr.append(a,b);
+  e.append(hd,sr,el('span','pill'+(i===0?' hot':''),i===0?'הכי נצפה':(p.day?p.day.slice(8)+'.'+p.day.slice(5,7):n)));
+  const [x,y,sc]=slots[i];e.style.right=(FW-FW*x/100)+'px';e.style.top=(FH*y/100)+'px';e.style.scale=sc;e.style.zIndex=10-i;e.style.opacity=.55+.45*sc;fl.append(e);});
+ const ft=$('#p-flt');ft.replaceChildren();for(const [key,name] of [['all','הכול'],...Object.keys(d.nets||{}).map(x=>[x,(PN[x]||PN.other)[0]])]){const bt=el('button','',name);bt.type='button';bt.setAttribute('aria-pressed',P.f===key);bt.onclick=()=>{P.f=key;drawPosts();};ft.append(bt);}
+ const tb=$('#p-rows');tb.replaceChildren();for(const p of (d.posts||[]).filter(p=>P.f==='all'||p.net===P.f)){const tr=el('tr');const t=el('td');if(p.link){const a=el('a','',p.title);a.href=p.link;a.target='_blank';a.rel='noopener';t.append(a);}else t.textContent=p.title;
+  tr.append(t,el('td','',(PN[p.net]||PN.other)[0]),el('td','n',p.day?p.day.slice(8)+'.'+p.day.slice(5,7):''),el('td','n',fmt(p.views)),el('td','n',fmt(p.inter)),el('td','n',fmt(p.shares)),el('td','',p.growth||''));tb.append(tr);}}
+$('#p-ref').onclick=()=>postsView(true);
+window.addEventListener('resize',()=>{if(page==='posts'&&P.d)drawPosts();});
 $('#room [name=day]').value=(()=>{const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));return d.toISOString().slice(0,10)})();
 $('#room').onsubmit=async ev=>{ev.preventDefault();const f=ev.target;const body={topic:f.topic.value,day:f.day.value,at:f.at.value,minutes:f.minutes.value,depts:[...f.querySelectorAll('[name=depts]:checked')].map(x=>x.value)};
  const b=f.querySelector('button.go');b.disabled=true;const r=await post('room',body);b.disabled=false;$('#rmsg').textContent=r.ok?'✅ נקבע ביומן: '+r.title:(r.msg||'לא הצליח');if(r.ok){f.topic.value='';load();}};
