@@ -12,6 +12,9 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive.readonly",
     "https://www.googleapis.com/auth/drive.appdata",
 ]
+# כתיבה לגיליון "יומן הפעולות" (תשובות שולה לצ׳אט במטה). מתבקש רק בחיבור מחדש לגוגל,
+# ולא נשלח ברענון הרגיל — כך טוקן ישן בלי ההרשאה הזו ממשיך לעבוד כרגיל.
+SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 # החשבון הראשי הוא gmail: היומן "יוסי קט", הזיכרון של שולה ושליחת מיילים כברירת מחדל
@@ -65,7 +68,7 @@ def pick(account: str) -> list[str]:
     return [_account(account)]
 
 
-def credentials(account: str = MAIN):
+def credentials(account: str = MAIN, scopes=SCOPES):
     from google.oauth2.credentials import Credentials
     account = _account(account)
     if not is_connected(account):
@@ -76,7 +79,7 @@ def credentials(account: str = MAIN):
         token_uri=TOKEN_URI,
         client_id=os.environ["GOOGLE_CLIENT_ID"],
         client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
-        scopes=SCOPES,
+        scopes=scopes,
     )
 
 
@@ -85,7 +88,9 @@ def service(name: str, version: str, account: str = MAIN):
     key = f"{account}:{name}:{version}"
     if key not in _services:
         from googleapiclient.discovery import build
-        _services[key] = build(name, version, credentials=credentials(account), cache_discovery=False)
+        # sheets: בלי רשימת הרשאות ברענון — מקבלים את מה שגוגל אישר בפועל
+        creds = credentials(account, scopes=None) if name == "sheets" else credentials(account)
+        _services[key] = build(name, version, credentials=creds, cache_discovery=False)
     return _services[key]
 
 
@@ -102,7 +107,7 @@ def _flow(redirect_uri: str):
             "redirect_uris": [redirect_uri],
         }
     }
-    return Flow.from_client_config(client_config, scopes=SCOPES, redirect_uri=redirect_uri)
+    return Flow.from_client_config(client_config, scopes=SCOPES + [SHEETS_SCOPE], redirect_uri=redirect_uri)
 
 
 def auth_url(redirect_uri: str, account: str = MAIN) -> str:

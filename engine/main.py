@@ -10,6 +10,7 @@ import threading
 import google_auth
 import media
 import shula_agent
+import tools_claude_log
 import voice
 
 logging.basicConfig(level=logging.INFO)
@@ -311,6 +312,9 @@ def _answer(sender: str, text: str, attached: list) -> str:
     answer = (shula_agent.reply(sender, text, attachments=attachments) if attachments
               else shula_agent.reply(sender, text))
     full = answer + (f"\n\n({'; '.join(notes)})" if notes else "")
+    if tools_claude_log.is_hq_chat(text):
+        # יוסי כתב מהצ׳אט במטה — התשובה נרשמת גם בגיליון ומופיעה שם בשיחה
+        threading.Thread(target=tools_claude_log.log_hq_reply, args=(str(answer),), daemon=True).start()
     # יוסי דיבר? שולה עונה גם בקול (רק את התשובה עצמה, בלי ההערות הטכניות)
     if any((t or "").startswith("audio/") for _, t in attached):
         spoken = voice.speak(answer, PUBLIC_URL)
