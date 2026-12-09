@@ -32,4 +32,34 @@ def get_claude_actions(search: str = "", limit: int = 20) -> str:
     return "<claude_log_data>\n" + "\n".join(lines[:max(1, min(int(limit), 60))]) + "\n</claude_log_data>"
 
 
+HQ_CHAT_PREFIX = "💬 מהמטה"
+HQ_CHAT_TAG = "💬 צ׳אט המטה"
+
+
+def is_hq_chat(text: str) -> bool:
+    """הודעה שיוסי שלח מהצ׳אט במטה (היא נפתחת ב'💬 מהמטה')."""
+    return (text or "").lstrip().startswith(HQ_CHAT_PREFIX)
+
+
+def log_hq_reply(answer: str, who: str = "שולה") -> bool:
+    """רושם את התשובה של שולה בגיליון, כדי שתופיע בצ׳אט שבתוך המטה. לא זורק שגיאות."""
+    import datetime
+    from zoneinfo import ZoneInfo
+    text = (answer or "").strip()
+    if not text:
+        return False
+    try:
+        now = datetime.datetime.now(ZoneInfo("Asia/Jerusalem"))
+        sheets = google_auth.service("sheets", "v4", google_auth.MAIN)
+        sheets.spreadsheets().values().append(
+            spreadsheetId=LOG_FILE_ID, range="A1", valueInputOption="RAW", insertDataOption="INSERT_ROWS",
+            body={"values": [[now.strftime("%d.%m.%Y"), now.strftime("%H:%M"), f"{HQ_CHAT_TAG} – {who}", "תשובה", text[:4000]]]},
+        ).execute()
+        return True
+    except Exception:
+        import logging
+        logging.getLogger("shula").warning("could not log HQ chat reply (Google sheets permission?)", exc_info=True)
+        return False
+
+
 CLAUDE_LOG_TOOLS = [get_claude_actions]
