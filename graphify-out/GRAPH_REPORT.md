@@ -1,7 +1,7 @@
 # Graph Report - shula  (2026-12-11)
 
 ## Corpus Check
-- 57 files · ~40,882 words
+- 57 files · ~40,969 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 102,233 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d2311cfd`
+- Built from commit: `69e41f06`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

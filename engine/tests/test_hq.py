@@ -171,11 +171,12 @@ def test_avatars_served_and_listed(monkeypatch):
 
 def test_placera_funnel_from_sheet_rows():
     import hq
-    rows = [["h"] * 14,
-            ["a@x.com", "A", "מורשה", "", "", "2026-12-11 10:00", "B", "b@x.com", "demo", "", "2026-12-11 15:07", "a@x.com", "נשלחה גרסה מלאה", ""],
-            ["c@x.com", "C", "שילם", "", "", "", "", "", "", "", "2026-12-11 16:00", "a@x.com", "הפעיל גרסה מלאה", ""]]
+    rows = [["h"] * 15,
+            ["a@x.com", "A", "מורשה", "", "2.8.0", "", "2026-12-11 10:00", "B", "b@x.com", "2.8.0", "", "2026-12-11 15:07", "a@x.com", "נשלחה גרסה מלאה", ""],
+            ["c@x.com", "C", "שילם", "", "", "", "", "", "", "", "", "2026-12-11 16:00", "a@x.com", "הפעיל גרסה מלאה", ""],
+            ["", "", "", "", "", "", "", "", "", "", "", "2026-12-12 09:00", "a@x.com", "גרסה", "2.9.0 · מלאה"]]
     p = hq.placera_from_rows(rows)
     assert len(p["approved"]) == 2 and len(p["people"]) == 1
     assert p["funnel"]["נרשם"] == 1 and p["funnel"]["נשלחה גרסה מלאה"] == 1 and p["funnel"]["שילם"] == 1
     assert p["approved"][0]["last"] == "הפעיל גרסה מלאה"
-    assert p["events"][0]["step"] == "הפעיל גרסה מלאה"
+    assert p["approved"][0]["version"] == "2.9.0" and p["versions"]["2.9.0"] == 1

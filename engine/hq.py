@@ -245,28 +245,38 @@ PLA_STEPS = ["נרשם", "הוריד דמו", "נרשם בפלאגין", "נשל
 
 
 def placera_from_rows(rows: list) -> dict:
-    """rows = שורות ה-CSV של לשונית HQ (כולל כותרת). עמודות: 0-3 מורשים, 5-8 נרשמים, 10-13 אירועים."""
+    """rows = שורות ה-CSV של לשונית HQ (כולל כותרת). עמודות: 0-4 מורשים (עם גרסה), 6-9 נרשמים, 11-14 אירועים."""
     def cell(r, i):
         return (r[i] if i < len(r) else "").strip()
     approved, people, events = [], [], []
     for r in rows[1:]:
         if cell(r, 0):
-            approved.append({"email": cell(r, 0), "name": cell(r, 1), "status": cell(r, 2), "note": cell(r, 3)})
-        if cell(r, 7):
-            people.append({"date": cell(r, 5), "name": cell(r, 6), "email": cell(r, 7), "version": cell(r, 8)})
-        if cell(r, 11):
-            events.append({"date": cell(r, 10), "who": cell(r, 11), "step": cell(r, 12), "details": cell(r, 13)})
+            approved.append({"email": cell(r, 0), "name": cell(r, 1), "status": cell(r, 2), "note": cell(r, 3), "version": cell(r, 4)})
+        if cell(r, 8):
+            people.append({"date": cell(r, 6), "name": cell(r, 7), "email": cell(r, 8), "version": cell(r, 9)})
+        if cell(r, 12):
+            events.append({"date": cell(r, 11), "who": cell(r, 12), "step": cell(r, 13), "details": cell(r, 14)})
     events.sort(key=lambda e: e["date"], reverse=True)
     funnel = {k: len({e["who"].lower() for e in events if e["step"] == k}) for k in PLA_STEPS}
     funnel["נרשם"] = max(funnel["נרשם"], len({p["email"].lower() for p in people}))
     funnel["שילם"] = max(funnel["שילם"], sum(1 for a in approved if "שילם" in a["status"]))
-    last = {}
+    last, runs = {}, {}
     for e in sorted(events, key=lambda e: e["date"]):
-        last[e["who"].lower()] = e["step"]
+        if e["step"] == "גרסה":   # הפלאגין מדווח איזו גרסה רצה אצלו
+            runs[e["who"].lower()] = e["details"].split(" ")[0]
+        else:
+            last[e["who"].lower()] = e["step"]
     for a in approved:
         a["last"] = last.get(a["email"].lower(), "")
+        a["version"] = runs.get(a["email"].lower(), a["version"])
+    for x in people:
+        x["version"] = runs.get(x["email"].lower(), x["version"])
+    versions: dict = {}
+    for v in [a["version"] for a in approved] + [x["version"] for x in people]:
+        if v:
+            versions[v] = versions.get(v, 0) + 1
     return {"approved": approved, "people": people[-50:][::-1], "events": events[:15], "funnel": funnel,
-            "link": f"https://docs.google.com/spreadsheets/d/{PLACERA_SHEET_ID}/edit"}
+            "versions": versions, "link": f"https://docs.google.com/spreadsheets/d/{PLACERA_SHEET_ID}/edit"}
 
 
 def placera() -> dict:
@@ -875,7 +885,7 @@ function pla(p){const c=$('#pla');if(!p||!p.funnel){c.hidden=true;return;}c.hidd
  const f=$('#pla-f');f.replaceChildren();const lab={'נרשם':'נרשמו','הוריד דמו':'הורידו דמו','נרשם בפלאגין':'נרשמו בפלאגין','נשלחה גרסה מלאה':'קיבלו מלאה','הפעיל גרסה מלאה':'הפעילו מלאה','שילם':'שילמו'};
  const tl=(k,v)=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const sp=document.createElement('span');sp.textContent=k;d.append(b,sp);f.append(d);};
  tl('מורשים',(p.approved||[]).length);for(const k in lab)tl(lab[k],p.funnel[k]||0);
- const ul=$('#pla-ppl');ul.replaceChildren();const ppl=(p.approved||[]).map(a=>({n:a.name||a.email,s:a.last||a.status||'',x:'⭐'})).concat((p.people||[]).map(x=>({n:x.name||x.email,s:'נרשם '+(x.date||'').slice(5,10)+(x.version?' · '+x.version:''),x:'🆕'})));
+ const ul=$('#pla-ppl');ul.replaceChildren();const ppl=(p.approved||[]).map(a=>({n:a.name||a.email,s:(a.version?'v'+a.version+' · ':'')+(a.last||a.status||''),x:'⭐'})).concat((p.people||[]).map(x=>({n:x.name||x.email,s:(x.version?'v'+x.version+' · ':'')+'נרשם '+(x.date||'').slice(5,10),x:'🆕'})));
  if(!ppl.length){const e=document.createElement('li');e.className='empty';e.textContent='עוד אין נרשמים';ul.append(e);}
  for(const q of ppl.slice(0,12)){const li=document.createElement('li');const t=document.createElement('span');t.textContent=q.x;const n=document.createElement('span');n.className='n';n.textContent=q.n;const st=document.createElement('span');st.className='st';st.textContent=q.s;li.append(t,n,st);ul.append(li);}
  const ev=$('#pla-ev');ev.replaceChildren();for(const e of p.events||[]){const li=document.createElement('li');li.textContent=(e.date||'').slice(5,16).replace('-','.')+' · '+e.who+' · '+e.step+(e.details?' – '+e.details:'');ev.append(li);}

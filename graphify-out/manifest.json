@@ -300,15 +300,15 @@
     "semantic_hash": ""
   },
   "engine/hq.py": {
-    "mtime": 1796995412.0247788,
-    "seen": 1796995430.7001605,
-    "ast_hash": "ba9e5ecd2ae074259554e9cc532da900",
+    "mtime": 1796996115.7478116,
+    "seen": 1796996124.0719695,
+    "ast_hash": "b0fd079dec62dfe3024f977882f23603",
     "semantic_hash": ""
   },
   "engine/tests/test_hq.py": {
-    "mtime": 1796995376.6565888,
-    "seen": 1796995430.700184,
-    "ast_hash": "e728a3e75b85b3c6f828d0e4e37b1262",
+    "mtime": 1796996115.7486243,
+    "seen": 1796996124.071986,
+    "ast_hash": "85ec98e2a0582e46eeac14a319615ca9",
     "semantic_hash": ""
   },
   "engine/hq_auth.py": {
