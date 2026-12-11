@@ -1,17 +1,17 @@
-# Graph Report - shula  (2026-11-28)
+# Graph Report - shula  (2026-12-11)
 
 ## Corpus Check
-- 57 files · ~40,421 words
+- 57 files · ~40,882 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
 ## Summary
-- 935 nodes · 1910 edges · 42 communities (34 shown, 8 thin omitted)
+- 940 nodes · 1919 edges · 40 communities (32 shown, 8 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 93 edges (avg confidence: 0.85)
 - Token cost: 102,233 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `62dea12c`
+- Built from commit: `d2311cfd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,28 +41,25 @@
 - _safe_text
 - hq.py
 - shula_agent.py
-- test_voice.py
+- reply
 - _system_prompt
 - os
-- _start_keep_awake
+- test_claude_brain.py
 - whatsapp_webhook
 - hq_auth.py
-- _anycan_boards
-- test_posts.py
 - staff.py
 - _push_when_ready
 - _safe
 - main.py
 - media.py
-- _Cal
 
 ## God Nodes (most connected - your core abstractions)
 1. `_query()` - 41 edges
 2. `_svc()` - 21 edges
 3. `import_facebook_shares()` - 20 edges
-4. `_sync()` - 15 edges
-5. `whatsapp_webhook()` - 15 edges
-6. `snapshot()` - 14 edges
+4. `snapshot()` - 15 edges
+5. `_sync()` - 15 edges
+6. `whatsapp_webhook()` - 15 edges
 7. `auth_action()` - 14 edges
 8. `apply_mail_changes()` - 14 edges
 9. `load()` - 14 edges
@@ -88,7 +85,7 @@
 - **Prompt-file bot plugin mechanism** — readme_add_new_bot, readme_bots_folder, readme_github, readme_dashboard, engine_bots_core_shula_core_prompt [INFERRED 0.75]
 - **Google Workspace integration stack** — engine_bots_core_shula_calendar, engine_bots_core_shula_gmail, engine_bots_core_shula_drive, engine_requirements_google_api_python_client, engine_requirements_google_auth, engine_requirements_google_auth_oauthlib [INFERRED 0.85]
 
-## Communities (42 total, 8 thin omitted)
+## Communities (40 total, 8 thin omitted)
 
 ### Community 0 - "Python requirements"
 Cohesion: 0.07
@@ -103,12 +100,12 @@ Cohesion: 0.06
 Nodes (39): _FakeService, test_events_for_date_asks_for_that_whole_day(), test_events_for_date_empty_day(), test_board_summary_counts_groups_new_done_and_next7(), _cal(), insert(), patch(), go() (+31 more)
 
 ### Community 3 - "tools_gmail.py"
-Cohesion: 0.08
-Nodes (20): check_email(), gate(), _Gmail, _setup(), test_email_is_not_sent_without_yossis_ok(), test_email_is_sent_after_yossi_says_yes(), test_one_yes_sends_only_one_email(), test_ordinary_words_that_contain_yes_are_not_approval() (+12 more)
+Cohesion: 0.07
+Nodes (21): check_email(), gate(), _Gmail, _setup(), test_email_is_not_sent_without_yossis_ok(), test_email_is_sent_after_yossi_says_yes(), test_one_yes_sends_only_one_email(), test_ordinary_words_that_contain_yes_are_not_approval() (+13 more)
 
 ### Community 4 - "google_auth.py"
 Cohesion: 0.06
-Nodes (29): _account(), auth_url(), connected_accounts(), credentials(), _flow(), is_connected(), label(), pick() (+21 more)
+Nodes (29): _account(), auth_url(), connected_accounts(), credentials(), exchange_code(), _flow(), is_connected(), label() (+21 more)
 
 ### Community 5 - "tools_sync.py"
 Cohesion: 0.10
@@ -147,52 +144,52 @@ Cohesion: 0.67
 Nodes (3): Security Policy, Supported Versions table, Reporting a Vulnerability
 
 ### Community 15 - "tools_posts.py"
-Cohesion: 0.11
-Nodes (18): test_each_share_round_is_one_light_green_event_at_the_share_time(), test_first_measurement_and_posts_without_view_counts(), test_next_organic_step_follows_the_share_data(), _csv(), _csv_with_header(), _existing_posts(), import_facebook_shares(), _local() (+10 more)
+Cohesion: 0.06
+Nodes (34): _Cal, go(), _fake(), query(), test_each_share_round_is_one_light_green_event_at_the_share_time(), test_facebook_shares_are_grouped_under_their_post_and_never_twice(), test_first_measurement_and_posts_without_view_counts(), test_import_prepares_missing_columns_first() (+26 more)
 
 ### Community 16 - "test_new_skills.py"
-Cohesion: 0.12
-Nodes (14): choose_model(), _block(), _Seq, test_anycan_board_is_found_even_when_it_is_past_the_first_100(), test_anycan_monday_uses_its_own_token_and_finds_board_by_name(), post(), test_complex_requests_use_smart_model(), test_long_web_search_continues_after_pause() (+6 more)
+Cohesion: 0.09
+Nodes (19): choose_model(), _block(), _Seq, test_anycan_board_is_found_even_when_it_is_past_the_first_100(), test_anycan_monday_uses_its_own_token_and_finds_board_by_name(), post(), test_complex_requests_use_smart_model(), test_long_web_search_continues_after_pause() (+11 more)
 
 ### Community 17 - "voice.py"
 Cohesion: 0.18
 Nodes (8): _answer(), test_clean_for_speech(), clean_for_speech(), enabled(), speak(), _store(), synthesize(), VoiceAnswer
 
 ### Community 18 - "_query"
-Cohesion: 0.14
-Nodes (23): _cv(), _fake(), query(), _hubitem(), _item(), _row(), test_first_sync_yossi_wins_but_never_clears_alpha_omega(), test_hub_import_stops_at_the_limit() (+15 more)
+Cohesion: 0.08
+Nodes (41): _cv(), _fake(), query(), _hubitem(), _item(), _row(), test_first_sync_yossi_wins_but_never_clears_alpha_omega(), test_hub_import_stops_at_the_limit() (+33 more)
 
 ### Community 19 - "claude_brain.py"
-Cohesion: 0.11
-Nodes (13): build_tools(), client(), run(), _to_messages(), tool_schema(), _user_content(), _block(), _FakeClient (+5 more)
+Cohesion: 0.17
+Nodes (9): build_tools(), client(), run(), _text_of(), _to_messages(), tool_schema(), _user_content(), test_tool_schema_reads_signature_and_docstring() (+1 more)
 
 ### Community 20 - "re"
 Cohesion: 0.15
 Nodes (14): _it(), test_association_is_community_and_plain_task_is_skipped(), test_draft_language_follows_the_name_and_makes_no_medical_claims(), test_neurologist_with_email_is_a_clinic_contact(), test_tasks_patients_and_competitors_are_not_contacts(), test_work_plan_puts_clinicians_first_ten_per_week(), acare_outreach_scan(), _all_items() (+6 more)
 
 ### Community 22 - "_safe_text"
-Cohesion: 0.24
-Nodes (7): _text_of(), _from_gemini_history(), _safe_text(), _NoText, test_safe_text_empty_when_nothing_returned(), test_safe_text_returns_text(), test_safe_text_survives_cut_off_reply()
+Cohesion: 0.22
+Nodes (7): _from_gemini_history(), _safe_text(), _NoText, test_calendar_text_is_marked_as_data(), test_safe_text_empty_when_nothing_returned(), test_safe_text_returns_text(), test_safe_text_survives_cut_off_reply()
 
 ### Community 23 - "hq.py"
-Cohesion: 0.06
-Nodes (50): add_expense(), add_task(), _amount(), api_action(), api_money(), api_today(), _authed(), avatars() (+42 more)
+Cohesion: 0.05
+Nodes (53): add_expense(), add_task(), _amount(), api_action(), api_money(), api_today(), _authed(), avatars() (+45 more)
 
 ### Community 24 - "shula_agent.py"
-Cohesion: 0.09
-Nodes (20): enabled(), _agenda(), consume_approval(), _ensure_loaded(), _facts_text(), forget(), _invalidate_agenda(), _learned_rules() (+12 more)
+Cohesion: 0.12
+Nodes (12): _agenda(), consume_approval(), _ensure_loaded(), _facts_text(), forget(), _learned_rules(), _log_usage(), _record_usage() (+4 more)
 
-### Community 25 - "test_voice.py"
-Cohesion: 0.16
-Nodes (17): _ao_by_ids(), _ao_items(), _copy_updates(), _create(), _ensure(), _fields(), import_content_hub(), _imported() (+9 more)
+### Community 25 - "reply"
+Cohesion: 0.20
+Nodes (8): enabled(), _invalidate_agenda(), model_name(), reply(), _reply_gemini(), _to_gemini_history(), _tools_in_turn(), test_falls_back_to_gemini_when_claude_fails()
 
 ### Community 26 - "_system_prompt"
-Cohesion: 0.22
-Nodes (7): forget_fact(), remember_fact(), _system_prompt(), test_calendar_text_is_marked_as_data(), test_self_check_is_in_prompt(), test_email_content_is_marked_as_data(), test_remember_and_forget_facts()
+Cohesion: 0.25
+Nodes (6): forget_fact(), remember_fact(), _system_prompt(), test_self_check_is_in_prompt(), test_email_content_is_marked_as_data(), test_remember_and_forget_facts()
 
-### Community 28 - "_start_keep_awake"
-Cohesion: 0.27
-Nodes (5): test_monday_updates_show_who_wrote_what(), _format_board(), get_anycan_monday_items(), get_monday_items(), get_monday_updates()
+### Community 28 - "test_claude_brain.py"
+Cohesion: 0.24
+Nodes (5): _block(), _FakeClient, test_all_shula_tools_have_valid_schemas(), test_history_alternates_and_starts_with_user(), test_tool_loop_runs_tool_and_returns_answer()
 
 ### Community 29 - "whatsapp_webhook"
 Cohesion: 0.16
@@ -202,28 +199,20 @@ Nodes (6): _can_push(), _collect(), _from_twilio(), _silent(), _twiml(), whatsap
 Cohesion: 0.09
 Nodes (29): auth_action(), _b64(), check_backup_code(), _drive(), _find_file(), _hash(), load(), locked() (+21 more)
 
-### Community 32 - "_anycan_boards"
-Cohesion: 0.33
-Nodes (4): _anycan_boards(), _board(), move_posts_tracking(), setup_posts_tracking()
-
-### Community 33 - "test_posts.py"
-Cohesion: 0.23
-Nodes (12): _fake(), query(), test_facebook_shares_are_grouped_under_their_post_and_never_twice(), test_import_prepares_missing_columns_first(), test_import_stops_at_the_limit_and_says_what_is_left(), test_next_step_is_written_once_on_each_post_row(), test_post_row_gets_original_link_views_and_growth_percent(), test_setup_creates_only_what_is_missing() (+4 more)
-
 ### Community 36 - "staff.py"
-Cohesion: 0.09
-Nodes (28): _board(), claude_action_name(), _cols(), dept_of_action(), focus_text(), _group_id(), import_claude_actions(), import_intel_actions() (+20 more)
+Cohesion: 0.08
+Nodes (29): _board(), claude_action_name(), _cols(), dept_of_action(), focus_text(), _group_id(), import_claude_actions(), import_intel_actions() (+21 more)
 
 ### Community 37 - "_push_when_ready"
 Cohesion: 0.33
 Nodes (4): _push_when_ready(), run(), _send_whatsapp(), test_push_blocked_keeps_answer_for_nudge()
 
 ### Community 39 - "main.py"
-Cohesion: 0.14
-Nodes (9): exchange_code(), ask_shula(), google_auth_callback(), google_auth_start(), _key_ok(), _page(), usage(), voice_clip() (+1 more)
+Cohesion: 0.15
+Nodes (8): ask_shula(), google_auth_callback(), google_auth_start(), _key_ok(), _page(), usage(), voice_clip(), get_clip()
 
 ### Community 42 - "media.py"
-Cohesion: 0.21
+Cohesion: 0.22
 Nodes (6): download(), prepare(), show_typing(), transcribe(), _twilio_auth(), test_voice_note_is_transcribed()
 
 ## Ambiguous Edges - Review These
@@ -234,22 +223,22 @@ Nodes (6): download(), prepare(), show_typing(), transcribe(), _twilio_auth(), t
 
 ## Knowledge Gaps
 - **6 isolated node(s):** `Conversation memory`, `Yossi Kat (user)`, `requests 2.32.3`, `Shulamit OS - Strategic Command Center`, `Supported Versions table` (+1 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 309 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 312 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `whatsapp_webhook()` connect `whatsapp_webhook` to `Python requirements`, `_push_when_ready`, `main.py`, `media.py`, `voice.py`, `shula_agent.py`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
 - **What connects `Conversation memory`, `Yossi Kat (user)`, `requests 2.32.3` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Python requirements` be split into smaller, more focused modules?**
   _Cohesion score 0.07435897435897436 - nodes in this community are weakly interconnected._
 - **Why does `twilio 9.3.7` connect `Python requirements` to `whatsapp_webhook`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Should `tools_calendar.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05593561368209256 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.055900621118012424 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

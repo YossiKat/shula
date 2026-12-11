@@ -167,3 +167,15 @@ def test_avatars_served_and_listed(monkeypatch):
     assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
     assert c.get("/hq/img/..%2Fhq.jpg").status_code == 404
     assert c.get("/hq/img/nope.jpg").status_code == 404
+
+
+def test_placera_funnel_from_sheet_rows():
+    import hq
+    rows = [["h"] * 14,
+            ["a@x.com", "A", "מורשה", "", "", "2026-12-11 10:00", "B", "b@x.com", "demo", "", "2026-12-11 15:07", "a@x.com", "נשלחה גרסה מלאה", ""],
+            ["c@x.com", "C", "שילם", "", "", "", "", "", "", "", "2026-12-11 16:00", "a@x.com", "הפעיל גרסה מלאה", ""]]
+    p = hq.placera_from_rows(rows)
+    assert len(p["approved"]) == 2 and len(p["people"]) == 1
+    assert p["funnel"]["נרשם"] == 1 and p["funnel"]["נשלחה גרסה מלאה"] == 1 and p["funnel"]["שילם"] == 1
+    assert p["approved"][0]["last"] == "הפעיל גרסה מלאה"
+    assert p["events"][0]["step"] == "הפעיל גרסה מלאה"

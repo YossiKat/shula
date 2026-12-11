@@ -236,6 +236,57 @@ def second_brain() -> dict:
     return _BRAIN["data"]
 
 
+# ---------- Placera – מעקב נרשמים ----------
+# יוסי (11.12.2026): "אני רוצה לראות מעקב על הרשומים בתוך המטה של שולה". הגיליון "Halo Space – נרשמים":
+# הלשונית הראשונה HQ מרכזת בנוסחאות את המורשים, הנרשמים והאירועים (שלבים) — כאן קוראים אותה כ-CSV.
+PLACERA_SHEET_ID = os.environ.get("HQ_PLACERA_SHEET_ID", "15AIa5xXq15MnN2eWC3E9HoAKk6hzo9NNpToV8dJmet8")
+_PLA: dict = {"t": 0.0, "data": {}}
+PLA_STEPS = ["נרשם", "הוריד דמו", "נרשם בפלאגין", "נשלחה גרסה מלאה", "הפעיל גרסה מלאה", "שילם"]
+
+
+def placera_from_rows(rows: list) -> dict:
+    """rows = שורות ה-CSV של לשונית HQ (כולל כותרת). עמודות: 0-3 מורשים, 5-8 נרשמים, 10-13 אירועים."""
+    def cell(r, i):
+        return (r[i] if i < len(r) else "").strip()
+    approved, people, events = [], [], []
+    for r in rows[1:]:
+        if cell(r, 0):
+            approved.append({"email": cell(r, 0), "name": cell(r, 1), "status": cell(r, 2), "note": cell(r, 3)})
+        if cell(r, 7):
+            people.append({"date": cell(r, 5), "name": cell(r, 6), "email": cell(r, 7), "version": cell(r, 8)})
+        if cell(r, 11):
+            events.append({"date": cell(r, 10), "who": cell(r, 11), "step": cell(r, 12), "details": cell(r, 13)})
+    events.sort(key=lambda e: e["date"], reverse=True)
+    funnel = {k: len({e["who"].lower() for e in events if e["step"] == k}) for k in PLA_STEPS}
+    funnel["נרשם"] = max(funnel["נרשם"], len({p["email"].lower() for p in people}))
+    funnel["שילם"] = max(funnel["שילם"], sum(1 for a in approved if "שילם" in a["status"]))
+    last = {}
+    for e in sorted(events, key=lambda e: e["date"]):
+        last[e["who"].lower()] = e["step"]
+    for a in approved:
+        a["last"] = last.get(a["email"].lower(), "")
+    return {"approved": approved, "people": people[-50:][::-1], "events": events[:15], "funnel": funnel,
+            "link": f"https://docs.google.com/spreadsheets/d/{PLACERA_SHEET_ID}/edit"}
+
+
+def placera() -> dict:
+    if time.time() - _PLA["t"] < 300:
+        return _PLA["data"]
+    try:
+        import csv
+        import io
+        import google_auth
+        drive = google_auth.service("drive", "v3", google_auth.MAIN)
+        raw = drive.files().export(fileId=PLACERA_SHEET_ID, mimeType="text/csv").execute()
+        text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+        _PLA["data"], _PLA["t"] = placera_from_rows(list(csv.reader(io.StringIO(text)))), time.time()
+    except Exception:
+        import logging
+        logging.getLogger("shula.hq").exception("placera sheet read failed")
+        _PLA["t"] = time.time() - 180
+    return _PLA["data"]
+
+
 # ---------- כסף לפי חודש ----------
 HE_MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
 
@@ -343,6 +394,7 @@ def snapshot(now: datetime | None = None) -> dict:
             "money": {"spent": round(spent_month), "income": round(income_month), "month": month.strftime("%m.%Y")},
             "learning": learning(),
             "brain": second_brain(),
+            "placera": placera(),
             "today": day_items, "tomorrow": tomorrow, "late": late[-20:], "week": week[:120], "done_week": done_week[-80:]}
 
 
@@ -603,6 +655,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--mut);font-size:14px}
 .msg{font-size:12px;color:var(--mut);min-height:1em;margin:6px 0 0}
 .login{max-width:420px;margin:14vh auto;text-align:center;display:grid;gap:12px}.login .big{font-size:18px;padding:14px}.login .hint{font-size:13px}.login .alt summary{cursor:pointer;color:var(--mut)}.login .alt form{display:grid;gap:8px;margin-top:8px}.login .alt input{text-align:center;letter-spacing:.15em;font-size:20px}.codebox{font-size:26px;letter-spacing:.12em;text-align:center;padding:12px;border:1px dashed var(--acc);border-radius:12px;font-variant-numeric:tabular-nums;user-select:all}.upd{font-size:12px;color:var(--mut)}
 .brain .bh{display:flex;align-items:center;gap:10px}.brain h2{flex:1;margin:0}.brain .score{font-size:26px;font-weight:300;color:var(--amb);font-variant-numeric:tabular-nums}
+.pla .bh{display:flex;align-items:center;gap:10px}.pla h2{flex:1;margin:0}.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:10px 0}.pf div{background:var(--bg2,rgba(127,127,127,.08));border-radius:12px;padding:8px;text-align:center}.pf b{display:block;font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}.pf span{font-size:12px;opacity:.75}.pla .st{font-size:12px;opacity:.75}.pp{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}.pp li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg2,rgba(127,127,127,.06))}.pp .n{flex:1;font-weight:500}.pp .empty{display:block;opacity:.6}
 .bl{list-style:none;margin:0;padding:0;display:grid;gap:4px}.bl li{line-height:1.5}.brain .src{display:inline-block;margin-top:8px;font-size:13px;color:var(--acc)}
 .avimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.dhead .av{overflow:hidden;padding:0}
 .me{display:inline-flex}.meimg{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--acc)}.avsm{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block}
@@ -679,6 +732,9 @@ APP_BODY = r"""<div class="w">
 <div id="v-main" class="view">
 <section class="card brain" id="brain" hidden><div class="bh"><h2>🧠 המוח השני – הביקורת האחרונה</h2><span class="score" id="b-score"></span></div><p class="sub2" id="b-sub"></p><ul class="bl" id="b-top"></ul>
 <details><summary>כל הביקורת</summary><ul class="bl" id="b-all" style="margin-top:8px"></ul></details><a class="src" id="b-link" target="_blank" rel="noopener">לפתוח את המייל ↗</a></section>
+<section class="card pla" id="pla" hidden><div class="bh"><h2>🎧 Placera – הקהילה</h2><a class="src" id="pla-link" target="_blank" rel="noopener">הגיליון ↗</a></div>
+<div class="pf" id="pla-f"></div><ul class="pp" id="pla-ppl"></ul>
+<details><summary>מה קרה לאחרונה</summary><ul class="bl" id="pla-ev" style="margin-top:8px"></ul></details></section>
 <section class="tiles" aria-label="מספרים">
  <div class="tile"><span>משימות היום</span><b id="t-open">–</b></div>
  <div class="tile hot"><span>באיחור</span><b id="t-late">–</b></div>
@@ -750,7 +806,7 @@ function fill(id,items,showDay,empty){const ul=$(id);ul.replaceChildren();if(!it
 async function getToday(){for(let i=0;i<3;i++){try{const r=await fetch('/hq/api/today',{credentials:'same-origin'});if(r.status==401)return 401;if(r.ok)return await r.json();}catch(e){}await new Promise(z=>setTimeout(z,2500*(i+1)));}throw new Error('load');}
 async function load(){try{$('#upd').textContent='מתעדכן…';const s=await getToday();if(s===401){location.reload();return;}S=s;if($('#msg').textContent.startsWith('לא הצלחתי לטעון'))msg('');
  $('#t-open').textContent=s.tiles.open;$('#t-late').textContent=s.tiles.late;$('#t-done').textContent=s.tiles.done7;$('#t-spent').textContent=nis(s.tiles.spent);
- if(!MM.ym||MM.cur){$('#m-out').textContent=nis(s.money.spent);$('#m-in').textContent=nis(s.money.income);}learnList(s.learning||{});brain(s.brain||{});radar(s.depts||[]);
+ if(!MM.ym||MM.cur){$('#m-out').textContent=nis(s.money.spent);$('#m-in').textContent=nis(s.money.income);}learnList(s.learning||{});brain(s.brain||{});pla(s.placera||{});radar(s.depts||[]);
  const al=$('#alerts');al.replaceChildren();if(!(s.alerts||[]).length){const e=document.createElement('div');e.className='empty';e.textContent='הכול שקט 🌿';al.append(e);}
  for(const a of s.alerts||[]){const e=document.createElement('div');e.className='al '+a.level;e.textContent=a.text;al.append(e);}
  fill('#today',s.today,false,'אין כלום ביומן היום 🌿');fill('#tomorrow',s.tomorrow,false,'מחר פנוי');fill('#late',s.late,true,'אין משימות באיחור 👏');
@@ -815,6 +871,15 @@ async function money(ym){try{const r=await fetch('/hq/api/money'+(ym?'?m='+ym:''
   const d=document.createElement('span');d.className='d';const n=document.createElement('span');n.className='n';n.textContent=(i.pl?'⏳ צפוי: ':'')+i.title;if(i.pl)li.style.opacity='.6';const a=document.createElement('b');a.textContent=(i.kind==='in'?'+':'−')+nis(i.amount);a.style.color=i.kind==='in'?'var(--acc)':'var(--amb)';li.append(t,d,n,a);ul.append(li);}
 }catch(e){}}
 $('#m-prev').onclick=()=>money(MM.prev);$('#m-next').onclick=()=>{if(!MM.cur)money(MM.next);};
+function pla(p){const c=$('#pla');if(!p||!p.funnel){c.hidden=true;return;}c.hidden=false;
+ const f=$('#pla-f');f.replaceChildren();const lab={'נרשם':'נרשמו','הוריד דמו':'הורידו דמו','נרשם בפלאגין':'נרשמו בפלאגין','נשלחה גרסה מלאה':'קיבלו מלאה','הפעיל גרסה מלאה':'הפעילו מלאה','שילם':'שילמו'};
+ const tl=(k,v)=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const sp=document.createElement('span');sp.textContent=k;d.append(b,sp);f.append(d);};
+ tl('מורשים',(p.approved||[]).length);for(const k in lab)tl(lab[k],p.funnel[k]||0);
+ const ul=$('#pla-ppl');ul.replaceChildren();const ppl=(p.approved||[]).map(a=>({n:a.name||a.email,s:a.last||a.status||'',x:'⭐'})).concat((p.people||[]).map(x=>({n:x.name||x.email,s:'נרשם '+(x.date||'').slice(5,10)+(x.version?' · '+x.version:''),x:'🆕'})));
+ if(!ppl.length){const e=document.createElement('li');e.className='empty';e.textContent='עוד אין נרשמים';ul.append(e);}
+ for(const q of ppl.slice(0,12)){const li=document.createElement('li');const t=document.createElement('span');t.textContent=q.x;const n=document.createElement('span');n.className='n';n.textContent=q.n;const st=document.createElement('span');st.className='st';st.textContent=q.s;li.append(t,n,st);ul.append(li);}
+ const ev=$('#pla-ev');ev.replaceChildren();for(const e of p.events||[]){const li=document.createElement('li');li.textContent=(e.date||'').slice(5,16).replace('-','.')+' · '+e.who+' · '+e.step+(e.details?' – '+e.details:'');ev.append(li);}
+ const a=$('#pla-link');if(/^https:\/\/docs\.google\.com\//.test(p.link||''))a.href=p.link;else a.hidden=true;}
 function brain(b){const c=$('#brain');if(!b||!b.lines||!b.lines.length){c.hidden=true;return;}c.hidden=false;
  $('#b-score').textContent=b.score!=null?b.score+'/10':'';$('#b-sub').textContent=b.subject||'';
  const fillB=(id,arr)=>{const ul=$(id);ul.replaceChildren();for(const t of arr){const li=document.createElement('li');li.textContent=t;ul.append(li);}};
