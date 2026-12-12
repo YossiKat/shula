@@ -19,6 +19,8 @@ app = FastAPI()
 
 import hq  # noqa: E402 — המטה של שולה באתר: /hq
 app.include_router(hq.router)
+import placera  # noqa: E402 — הרשמה ודיווח של Placera: /placera
+app.include_router(placera.router)
 
 # Twilio — אם יש פרטי חשבון, שולה עונה "ברקע" בלי מגבלת 15 השניות של Twilio
 TWILIO_SID = os.environ.get("TWILIO_ACCOUNT_SID")
