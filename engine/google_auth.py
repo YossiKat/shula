@@ -12,6 +12,8 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive.readonly",
     "https://www.googleapis.com/auth/drive.appdata",
 ]
+# בחיבור מחדש מבקשים גם כתיבה לגיליונות (Placera). credentials() ממשיך לבקש רק SCOPES, כדי שטוקן ישן לא יישבר.
+AUTH_SCOPES = SCOPES + ["https://www.googleapis.com/auth/spreadsheets"]
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 
 # החשבון הראשי הוא gmail: היומן "יוסי קט", הזיכרון של שולה ושליחת מיילים כברירת מחדל
@@ -102,7 +104,7 @@ def _flow(redirect_uri: str):
             "redirect_uris": [redirect_uri],
         }
     }
-    return Flow.from_client_config(client_config, scopes=SCOPES, redirect_uri=redirect_uri)
+    return Flow.from_client_config(client_config, scopes=AUTH_SCOPES, redirect_uri=redirect_uri)
 
 
 def auth_url(redirect_uri: str, account: str = MAIN) -> str:

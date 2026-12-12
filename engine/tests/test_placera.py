@@ -52,3 +52,9 @@ def test_unsaved_is_reported_honestly(client, monkeypatch):
 
 def test_page(client):
     assert "Placera" in client.get("/placera").text
+
+
+def test_reauth_asks_for_sheets_but_old_tokens_keep_old_scopes():
+    import google_auth
+    assert "https://www.googleapis.com/auth/spreadsheets" in google_auth.AUTH_SCOPES
+    assert "https://www.googleapis.com/auth/spreadsheets" not in google_auth.SCOPES
